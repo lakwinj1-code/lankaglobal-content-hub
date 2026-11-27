@@ -536,9 +536,9 @@ service cloud.firestore {
     // Collection 0B: Public Filmmaker Networking Profiles (Zero PII)
     match /creatorProfiles/{userId} {
       allow get: if isValidId(userId) && (
-        existing().isPublic == true ||
         (isVerifiedUser() && request.auth.uid == userId) ||
-        isAdmin()
+        isAdmin() ||
+        (resource != null && existing().isPublic == true)
       );
 
       allow list: if existing().isPublic == true || isBootstrappedAdmin();
@@ -649,7 +649,7 @@ service cloud.firestore {
     match /follows/{followId} {
       allow get: if isVerifiedUser() &&
         isValidCompositeId(followId) &&
-        (existing().followerUid == request.auth.uid || existing().followingUid == request.auth.uid || isAdmin());
+        (isAdmin() || (resource != null && (existing().followerUid == request.auth.uid || existing().followingUid == request.auth.uid)));
 
       allow list: if isVerifiedUser() &&
         (existing().followerUid == request.auth.uid || existing().followingUid == request.auth.uid || isBootstrappedAdmin());
@@ -673,7 +673,7 @@ service cloud.firestore {
 
     // Collection 0D: Filmmaker Community Posts & Subcollections
     match /communityPosts/{postId} {
-      allow get: if isValidId(postId) && (existing().isPublished == true || isAdmin());
+      allow get: if isValidId(postId) && (isAdmin() || (resource != null && existing().isPublished == true));
       allow list: if existing().isPublished == true || isBootstrappedAdmin();
 
       allow create: if isVerifiedUser() &&
@@ -793,7 +793,7 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow get: if isValidId(postId) &&
           isValidId(commentId) &&
-          (existing().isPublished == true || isAdmin());
+          (isAdmin() || (resource != null && existing().isPublished == true));
 
         allow list: if existing().isPublished == true || isBootstrappedAdmin();
 
@@ -822,7 +822,7 @@ service cloud.firestore {
     match /collabRequests/{requestId} {
       allow get: if isVerifiedUser() &&
         isValidId(requestId) &&
-        (existing().senderUid == request.auth.uid || existing().recipientUid == request.auth.uid || isAdmin());
+        (isAdmin() || (resource != null && (existing().senderUid == request.auth.uid || existing().recipientUid == request.auth.uid)));
 
       allow list: if isVerifiedUser() &&
         (existing().senderUid == request.auth.uid || existing().recipientUid == request.auth.uid || isBootstrappedAdmin());
@@ -873,7 +873,7 @@ service cloud.firestore {
 
     // Collection 1: Public Screenplay Gallery Metadata (Zero PII)
     match /publicScripts/{scriptId} {
-      allow get: if isValidId(scriptId) && (existing().isPublished == true || isAdmin());
+      allow get: if isValidId(scriptId) && (isAdmin() || (resource != null && existing().isPublished == true));
       allow list: if existing().isPublished == true || isBootstrappedAdmin();
 
       allow create: if isVerifiedUser() &&
@@ -932,7 +932,7 @@ service cloud.firestore {
     match /privateSubmissions/{scriptId} {
       allow get: if isVerifiedUser() &&
         isValidId(scriptId) &&
-        (existing().authorUid == request.auth.uid || isAdmin());
+        (isAdmin() || (resource != null && existing().authorUid == request.auth.uid));
 
       allow list: if isVerifiedUser() &&
         (existing().authorUid == request.auth.uid || isBootstrappedAdmin());

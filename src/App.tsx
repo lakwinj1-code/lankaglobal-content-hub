@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
@@ -814,7 +814,7 @@ export default function App() {
                       delay: 0.22,
                       ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="flex flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3.5 max-w-xl mb-10"
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3.5 max-w-xl"
                   >
                     <motion.a
                       href="#submit"
@@ -838,40 +838,6 @@ export default function App() {
                       <Users className="w-4 h-4 text-[#38bdf8] shrink-0" />
                       <span>{UI_COPY.hero.secondaryBtn[lang]}</span>
                     </motion.button>
-                  </motion.div>
-
-                  {/* Target Pitch Platforms & Distribution Models */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.55,
-                      delay: 0.28,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                    className="pt-6 border-t border-slate-800/80 max-w-xl"
-                  >
-                    <p className="text-xs tracking-wider text-slate-400 mb-4">
-                      {UI_COPY.hero.channelsLabel[lang]}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-3 text-slate-300 font-bold text-sm sm:text-base">
-                      <div className="flex items-center gap-2 hover:text-white transition-colors">
-                        <Play className="w-4 h-4 text-red-500 fill-red-500" />
-                        <span>NETFLIX</span>
-                      </div>
-                      <div className="flex items-center gap-2 hover:text-white transition-colors">
-                        <Film className="w-4 h-4 text-cyan-400" />
-                        <span>PRIME VIDEO</span>
-                      </div>
-                      <div className="flex items-center gap-2 hover:text-white transition-colors">
-                        <Tv className="w-4 h-4 text-purple-400" />
-                        <span>VIU ORIGINALS</span>
-                      </div>
-                      <div className="flex items-center gap-2 hover:text-white transition-colors">
-                        <Globe className="w-4 h-4 text-emerald-400" />
-                        <span>CO-PRODUCTIONS</span>
-                      </div>
-                    </div>
                   </motion.div>
                 </div>
 
@@ -1093,6 +1059,31 @@ export default function App() {
                     )}
                   </div>
                 </motion.div>
+
+                {/* Target Pitch Platforms & Distribution Models — Centered Full Width */}
+                <div className="lg:col-span-12 pt-8 mt-2 border-t border-slate-800/80 max-w-4xl mx-auto w-full text-center">
+                  <p className="text-xs tracking-wider text-slate-400 mb-5">
+                    {UI_COPY.hero.channelsLabel[lang]}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-slate-300 font-bold text-base sm:text-lg">
+                    <div className="flex items-center gap-2">
+                      <Play className="w-5 h-5 text-red-500 fill-red-500 shrink-0" />
+                      <span>NETFLIX</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Film className="w-5 h-5 text-cyan-400 shrink-0" />
+                      <span>PRIME VIDEO</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Tv className="w-5 h-5 text-purple-400 shrink-0" />
+                      <span>VIU ORIGINALS</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Globe className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <span>CO-PRODUCTIONS</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </HeroAnimatedSection>
 
