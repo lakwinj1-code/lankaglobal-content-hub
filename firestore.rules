@@ -27,8 +27,9 @@ service cloud.firestore {
           'Screenwriter',
           'Director',
           'Producer',
-          'Cinematographer',
+          'Actress',
           'Actor',
+          'Cinematographer',
           'Editor',
           'Composer',
           'Reader'
@@ -114,6 +115,11 @@ service cloud.firestore {
         'headline',
         'bio',
         'location',
+        'avatarUrl',
+        'coverUrl',
+        'coverTheme',
+        'portfolioUrl',
+        'specialties',
         'openToCollab',
         'followersCount',
         'followingCount',
@@ -127,6 +133,11 @@ service cloud.firestore {
       data.headline is string && data.headline.size() <= 160 &&
       data.bio is string && data.bio.size() <= 1000 &&
       data.location is string && data.location.size() <= 80 &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 180000)) &&
+      (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 320000)) &&
+      (!('coverTheme' in data) || (data.coverTheme is string && data.coverTheme.size() <= 30 && data.coverTheme in ['midnight', 'aurora', 'crimson', 'emerald', 'royal'])) &&
+      (!('portfolioUrl' in data) || (data.portfolioUrl is string && data.portfolioUrl.size() <= 240)) &&
+      (!('specialties' in data) || (data.specialties is string && data.specialties.size() <= 200)) &&
       data.openToCollab is bool &&
       data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 100000000 &&
       data.followingCount is int && data.followingCount >= 0 && data.followingCount <= 100000000 &&
@@ -555,6 +566,11 @@ service cloud.firestore {
               'headline',
               'bio',
               'location',
+              'avatarUrl',
+              'coverUrl',
+              'coverTheme',
+              'portfolioUrl',
+              'specialties',
               'openToCollab',
               'isPublic',
               'updatedAt'
@@ -610,6 +626,11 @@ service cloud.firestore {
               'headline',
               'bio',
               'location',
+              'avatarUrl',
+              'coverUrl',
+              'coverTheme',
+              'portfolioUrl',
+              'specialties',
               'openToCollab',
               'isPublic',
               'updatedAt'

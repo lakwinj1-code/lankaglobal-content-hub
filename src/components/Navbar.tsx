@@ -16,6 +16,7 @@ interface NavbarProps {
   activePage: AppPage;
   isSignedIn: boolean;
   memberDisplayName: string;
+  memberAvatarUrl?: string;
   userIsAdmin: boolean;
   activeScriptsCount: number;
   pendingInquiriesCount: number;
@@ -32,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activePage,
   isSignedIn,
   memberDisplayName,
+  memberAvatarUrl,
   userIsAdmin,
   activeScriptsCount,
   pendingInquiriesCount,
@@ -127,9 +129,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenMyProfile}
-              className="hidden sm:inline-flex items-center justify-center gap-2 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#4f46e5] text-white font-semibold text-xs tracking-wide hover:shadow-lg hover:shadow-cyan-500/30 transition-all duration-150 hover:-translate-y-0.5 max-w-[170px] xl:max-w-[230px] whitespace-nowrap shrink-0 min-h-[38px] xl:min-h-[40px] cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center gap-2 px-3 xl:px-4 py-1.5 xl:py-2 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#4f46e5] text-white font-semibold text-xs tracking-wide hover:shadow-lg hover:shadow-cyan-500/30 transition-all duration-150 hover:-translate-y-0.5 max-w-[180px] xl:max-w-[240px] whitespace-nowrap shrink-0 min-h-[38px] xl:min-h-[40px] cursor-pointer"
             >
-              <UserIcon className="w-3.5 h-3.5 shrink-0" />
+              {memberAvatarUrl ? (
+                <img
+                  src={memberAvatarUrl}
+                  alt={memberDisplayName}
+                  referrerPolicy="no-referrer"
+                  className="w-6 h-6 rounded-full object-cover ring-1 ring-white/50 shrink-0"
+                />
+              ) : (
+                <UserIcon className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span className="truncate">{memberDisplayName}</span>
               {pendingInquiriesCount > 0 && (
                 <span className="font-mono tabular-nums text-[11px] bg-black/40 px-1.5 py-0.5 rounded-md shrink-0">
@@ -227,7 +238,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {isSignedIn ? (
               <>
-                <UserIcon className="w-4 h-4" />
+                {memberAvatarUrl ? (
+                  <img
+                    src={memberAvatarUrl}
+                    alt={memberDisplayName}
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 rounded-full object-cover ring-1 ring-white/50 shrink-0"
+                  />
+                ) : (
+                  <UserIcon className="w-4 h-4" />
+                )}
                 <span className="truncate">{memberDisplayName}</span>
                 {pendingInquiriesCount > 0 && (
                   <span className="font-mono tabular-nums text-xs bg-black/40 px-1.5 py-0.5 rounded-md">

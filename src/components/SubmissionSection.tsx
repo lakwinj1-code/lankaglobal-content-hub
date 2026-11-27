@@ -23,6 +23,8 @@ import {
   SubmissionFormData,
   UserProfileRecord,
 } from '../types';
+import { AnimatedSectionShell } from './AnimatedSectionShell';
+import bgSubmitVault from '../assets/images/bg_submit_vault_1795796904116.jpg';
 
 interface SubmissionSectionProps {
   lang: Language;
@@ -311,7 +313,16 @@ export const SubmissionSection: React.FC<SubmissionSectionProps> = ({
   };
 
   return (
-    <section id="submit" className="py-20 px-4 md:px-8 max-w-4xl mx-auto">
+    <AnimatedSectionShell
+      id="submit"
+      imageSrc={bgSubmitVault}
+      sectionClassName="py-20 px-4 md:px-8 border-t border-slate-800/60"
+      innerClassName="max-w-4xl mx-auto"
+      rotateRange={[-4.8, 3.6]}
+      yRange={[-62, 54]}
+      peakOpacity={0.24}
+      accentPosition="right"
+    >
       <div className="text-center mb-12">
         <p className="text-xs font-bold text-[#38bdf8] tracking-wide mb-2">
           {UI_COPY.submit.kicker[lang]}
@@ -762,6 +773,6 @@ export const SubmissionSection: React.FC<SubmissionSectionProps> = ({
           </div>
         </div>
       )}
-    </section>
+    </AnimatedSectionShell>
   );
 };

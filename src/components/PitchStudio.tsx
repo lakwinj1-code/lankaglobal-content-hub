@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowDown, Check, Copy, Download, Lock, Shield } from 'lucide-react';
 import { Language, PitchDraft } from '../types';
 import { PITCH_PRESETS, UI_COPY } from '../data/content';
+import { AnimatedSectionShell } from './AnimatedSectionShell';
+import bgPitchStudio from '../assets/images/bg_pitch_studio_1795796904083.jpg';
 
 interface PitchStudioProps {
   lang: Language;
@@ -98,7 +100,16 @@ export const PitchStudio: React.FC<PitchStudioProps> = ({
   };
 
   return (
-    <section id="builder" className="py-20 px-4 md:px-8 max-w-7xl mx-auto">
+    <AnimatedSectionShell
+      id="builder"
+      imageSrc={bgPitchStudio}
+      sectionClassName="py-20 px-4 md:px-8 border-t border-slate-800/60"
+      innerClassName="max-w-7xl mx-auto"
+      rotateRange={[3.6, -4.4]}
+      yRange={[-58, 60]}
+      peakOpacity={0.22}
+      accentPosition="left"
+    >
       <div className="glass-panel rounded-3xl p-6 md:p-12 border border-[#06b6d4]/20 relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-3xl">
@@ -424,6 +435,6 @@ export const PitchStudio: React.FC<PitchStudioProps> = ({
           </div>
         </div>
       </div>
-    </section>
+    </AnimatedSectionShell>
   );
 };

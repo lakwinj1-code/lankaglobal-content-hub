@@ -103,6 +103,7 @@ interface PostCardProps {
   userIsAdmin: boolean;
   isFollowingAuthor: boolean;
   hasAuthorProfile: boolean;
+  authorAvatarUrl?: string;
   linkedProject: PipelineProject | undefined;
   onInspectCreator: (
     uid: string,
@@ -124,6 +125,7 @@ const CommunityPostCard: React.FC<PostCardProps> = ({
   userIsAdmin,
   isFollowingAuthor,
   hasAuthorProfile,
+  authorAvatarUrl,
   linkedProject,
   onInspectCreator,
   onSelectProject,
@@ -239,9 +241,18 @@ const CommunityPostCard: React.FC<PostCardProps> = ({
           <button
             type="button"
             onClick={() => onInspectCreator(post.authorUid, post.authorName)}
-            className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#06b6d4]/80 to-[#4f46e5]/80 flex items-center justify-center text-white font-bold text-sm shrink-0 cursor-pointer"
+            className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-tr from-[#06b6d4]/80 to-[#4f46e5]/80 flex items-center justify-center text-white font-bold text-sm shrink-0 cursor-pointer ring-1 ring-white/15"
           >
-            {getInitials(post.authorName)}
+            {authorAvatarUrl ? (
+              <img
+                src={authorAvatarUrl}
+                alt={post.authorName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              getInitials(post.authorName)
+            )}
           </button>
 
           <div className="min-w-0">
@@ -597,6 +608,14 @@ export const CommunityHubSection: React.FC<CommunityHubSectionProps> = ({
     () => new Set(creatorProfiles.map((p) => p.uid)),
     [creatorProfiles]
   );
+
+  const profileAvatarMap = useMemo(() => {
+    const map = new Map<string, string>();
+    creatorProfiles.forEach((p) => {
+      if (p.avatarUrl) map.set(p.uid, p.avatarUrl);
+    });
+    return map;
+  }, [creatorProfiles]);
 
   const scriptMap = useMemo(() => {
     const map = new Map<string, PipelineProject>();
@@ -1230,8 +1249,17 @@ export const CommunityHubSection: React.FC<CommunityHubSectionProps> = ({
                               }
                               className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
                             >
-                              <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#06b6d4] to-[#4f46e5] flex items-center justify-center text-white font-bold text-xs shrink-0">
-                                {getInitials(creator.displayName)}
+                              <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-tr from-[#06b6d4] to-[#4f46e5] flex items-center justify-center text-white font-bold text-xs shrink-0 ring-1 ring-white/15">
+                                {creator.avatarUrl ? (
+                                  <img
+                                    src={creator.avatarUrl}
+                                    alt={creator.displayName}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  getInitials(creator.displayName)
+                                )}
                               </div>
                               <div className="min-w-0">
                                 <h3 className="text-sm font-bold text-white hover:text-[#38bdf8] truncate">
@@ -1470,6 +1498,7 @@ export const CommunityHubSection: React.FC<CommunityHubSectionProps> = ({
                       userIsAdmin={userIsAdmin}
                       isFollowingAuthor={followingSet.has(post.authorUid)}
                       hasAuthorProfile={profileUidSet.has(post.authorUid)}
+                      authorAvatarUrl={profileAvatarMap.get(post.authorUid)}
                       linkedProject={
                         post.linkedScriptId
                           ? scriptMap.get(post.linkedScriptId)

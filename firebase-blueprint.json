@@ -68,8 +68,9 @@
             "Screenwriter",
             "Director",
             "Producer",
-            "Cinematographer",
+            "Actress",
             "Actor",
+            "Cinematographer",
             "Editor",
             "Composer",
             "Reader"
@@ -92,6 +93,35 @@
           "description": "City or region (non-PII).",
           "minLength": 0,
           "maxLength": 80
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Profile picture (DP) compressed data URI or HTTPS URL.",
+          "minLength": 0,
+          "maxLength": 180000
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Profile cover banner compressed data URI or HTTPS URL.",
+          "minLength": 0,
+          "maxLength": 320000
+        },
+        "coverTheme": {
+          "type": "string",
+          "description": "Fallback dark cinema cover preset theme.",
+          "enum": ["midnight", "aurora", "crimson", "emerald", "royal"]
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "description": "Optional public showreel, IMDb, or portfolio link.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "specialties": {
+          "type": "string",
+          "description": "Comma-separated genres, acting/production skills, or languages.",
+          "minLength": 0,
+          "maxLength": 200
         },
         "openToCollab": {
           "type": "boolean",
@@ -220,8 +250,9 @@
             "Screenwriter",
             "Director",
             "Producer",
-            "Cinematographer",
+            "Actress",
             "Actor",
+            "Cinematographer",
             "Editor",
             "Composer",
             "Reader"
@@ -367,8 +398,9 @@
             "Screenwriter",
             "Director",
             "Producer",
-            "Cinematographer",
+            "Actress",
             "Actor",
+            "Cinematographer",
             "Editor",
             "Composer",
             "Reader"
@@ -433,8 +465,9 @@
             "Screenwriter",
             "Director",
             "Producer",
-            "Cinematographer",
+            "Actress",
             "Actor",
+            "Cinematographer",
             "Editor",
             "Composer",
             "Reader"

@@ -1,6 +1,7 @@
 import {
   CollabPurpose,
   CommunityPostCategory,
+  CoverTheme,
   CreativeRole,
   PitchDraft,
 } from '../types';
@@ -56,8 +57,9 @@ export const CREATIVE_ROLES: CreativeRole[] = [
   'Screenwriter',
   'Director',
   'Producer',
-  'Cinematographer',
+  'Actress',
   'Actor',
+  'Cinematographer',
   'Editor',
   'Composer',
   'Reader',
@@ -67,12 +69,51 @@ export const CREATIVE_ROLE_LABELS: Record<CreativeRole, { si: string; en: string
   Screenwriter: { si: 'තිරපිටපත් රචක (Screenwriter)', en: 'Screenwriter' },
   Director: { si: 'අධ්‍යක්ෂ (Director)', en: 'Director' },
   Producer: { si: 'නිෂ්පාදක (Producer)', en: 'Producer' },
+  Actress: { si: 'රංගන ශිල්පිනී (Actress)', en: 'Actress' },
+  Actor: { si: 'රංගන ශිල්පී (Actor)', en: 'Actor' },
   Cinematographer: { si: 'කැමරා අධ්‍යක්ෂ (Cinematographer)', en: 'Cinematographer' },
-  Actor: { si: 'රංගන ශිල්පී (Actor / Talent)', en: 'Actor / Talent' },
   Editor: { si: 'සංස්කාරක / VFX (Editor)', en: 'Editor / Post' },
   Composer: { si: 'සංගීත අධ්‍යක්ෂ (Composer)', en: 'Composer / Sound' },
   Reader: { si: 'සිනමා රසික / පාඨක (Reader)', en: 'Reader / Film Enthusiast' },
 };
+
+export const COVER_THEMES: Array<{
+  id: CoverTheme;
+  labelSi: string;
+  labelEn: string;
+  gradientClass: string;
+}> = [
+  {
+    id: 'midnight',
+    labelSi: 'මැදියම් සිනමා',
+    labelEn: 'Midnight Studio',
+    gradientClass: 'from-[#071526] via-[#0e1b38] to-[#060911]',
+  },
+  {
+    id: 'aurora',
+    labelSi: 'සයන් ආලෝක',
+    labelEn: 'Cyan Horizon',
+    gradientClass: 'from-[#083344] via-[#13294b] to-[#1e1b4b]',
+  },
+  {
+    id: 'crimson',
+    labelSi: 'නොයාර් රතු',
+    labelEn: 'Cinema Noir',
+    gradientClass: 'from-[#3b0a1e] via-[#1b1026] to-[#080d1a]',
+  },
+  {
+    id: 'emerald',
+    labelSi: 'මෝසම් හරිත',
+    labelEn: 'Emerald Monsoon',
+    gradientClass: 'from-[#06322d] via-[#0b2333] to-[#060911]',
+  },
+  {
+    id: 'royal',
+    labelSi: 'රාජකීය ඉන්ඩිගෝ',
+    labelEn: 'Royal Indigo',
+    gradientClass: 'from-[#2e1065] via-[#172554] to-[#060911]',
+  },
+];
 
 export const COMMUNITY_CATEGORIES: CommunityPostCategory[] = [
   'Collaboration Call',

@@ -28,11 +28,14 @@ export type CreativeRole =
   | 'Screenwriter'
   | 'Director'
   | 'Producer'
-  | 'Cinematographer'
+  | 'Actress'
   | 'Actor'
+  | 'Cinematographer'
   | 'Editor'
   | 'Composer'
   | 'Reader';
+
+export type CoverTheme = 'midnight' | 'aurora' | 'crimson' | 'emerald' | 'royal';
 
 export type ReviewStatus = 'Pending Review' | 'Shortlisted' | 'Pitch Deck Ready' | 'Archived';
 
@@ -66,6 +69,11 @@ export interface CreatorProfileRecord {
   headline: string;
   bio: string;
   location: string;
+  avatarUrl: string;
+  coverUrl: string;
+  coverTheme: CoverTheme;
+  portfolioUrl: string;
+  specialties: string;
   openToCollab: boolean;
   followersCount: number;
   followingCount: number;

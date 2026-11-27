@@ -29,6 +29,7 @@ import {
   CollabStatus,
   CommunityPostCategory,
   CommunityPostRecord,
+  CoverTheme,
   CreativeRole,
   CreatorFollowRecord,
   CreatorProfileRecord,
@@ -328,11 +329,20 @@ const VALID_CREATIVE_ROLES: CreativeRole[] = [
   'Screenwriter',
   'Director',
   'Producer',
-  'Cinematographer',
+  'Actress',
   'Actor',
+  'Cinematographer',
   'Editor',
   'Composer',
   'Reader',
+];
+
+const VALID_COVER_THEMES: CoverTheme[] = [
+  'midnight',
+  'aurora',
+  'crimson',
+  'emerald',
+  'royal',
 ];
 
 function normalizeCreativeRole(value: unknown): CreativeRole {
@@ -340,6 +350,13 @@ function normalizeCreativeRole(value: unknown): CreativeRole {
     return value as CreativeRole;
   }
   return 'Screenwriter';
+}
+
+function normalizeCoverTheme(value: unknown): CoverTheme {
+  if (typeof value === 'string' && VALID_COVER_THEMES.includes(value as CoverTheme)) {
+    return value as CoverTheme;
+  }
+  return 'midnight';
 }
 
 export function creativeRoleToAccountType(role: CreativeRole): CreatorType {
@@ -371,6 +388,11 @@ export function mapDocToCreatorProfile(data: DocumentData): CreatorProfileRecord
     headline: String(data.headline || ''),
     bio: String(data.bio || ''),
     location: String(data.location || ''),
+    avatarUrl: String(data.avatarUrl || ''),
+    coverUrl: String(data.coverUrl || ''),
+    coverTheme: normalizeCoverTheme(data.coverTheme),
+    portfolioUrl: String(data.portfolioUrl || ''),
+    specialties: String(data.specialties || ''),
     openToCollab: data.openToCollab !== false,
     followersCount: typeof data.followersCount === 'number' ? data.followersCount : 0,
     followingCount: typeof data.followingCount === 'number' ? data.followingCount : 0,
@@ -518,6 +540,11 @@ async function ensureCreatorProfileDoc(
       headline: defaultHeadline,
       bio: '',
       location: 'Sri Lanka',
+      avatarUrl: '',
+      coverUrl: '',
+      coverTheme: 'midnight',
+      portfolioUrl: '',
+      specialties: '',
       openToCollab: true,
       followersCount: 0,
       followingCount: 0,
@@ -545,6 +572,11 @@ async function ensureCreatorProfileDoc(
     headline: defaultHeadline,
     bio: '',
     location: 'Sri Lanka',
+    avatarUrl: '',
+    coverUrl: '',
+    coverTheme: 'midnight',
+    portfolioUrl: '',
+    specialties: '',
     openToCollab: true,
     followersCount: 0,
     followingCount: 0,
@@ -605,6 +637,11 @@ async function createOrFetchBaseUserProfile(
     headline: defaultHeadline,
     bio: '',
     location: 'Sri Lanka',
+    avatarUrl: '',
+    coverUrl: '',
+    coverTheme: 'midnight',
+    portfolioUrl: '',
+    specialties: '',
     openToCollab: true,
     followersCount: 0,
     followingCount: 0,
@@ -736,7 +773,13 @@ export interface UpdateCreatorProfileInput {
   headline: string;
   bio: string;
   location: string;
+  avatarUrl?: string;
+  coverUrl?: string;
+  coverTheme?: CoverTheme;
+  portfolioUrl?: string;
+  specialties?: string;
   openToCollab: boolean;
+  isPublic?: boolean;
 }
 
 export async function updateCreatorPublicProfile(
@@ -750,6 +793,11 @@ export async function updateCreatorPublicProfile(
   const cleanHeadline = input.headline.trim().slice(0, 160);
   const cleanBio = input.bio.trim().slice(0, 1000);
   const cleanLocation = input.location.trim().slice(0, 80);
+  const cleanAvatarUrl = (input.avatarUrl || '').trim().slice(0, 180000);
+  const cleanCoverUrl = (input.coverUrl || '').trim().slice(0, 320000);
+  const cleanCoverTheme = normalizeCoverTheme(input.coverTheme);
+  const cleanPortfolioUrl = (input.portfolioUrl || '').trim().slice(0, 240);
+  const cleanSpecialties = (input.specialties || '').trim().slice(0, 200);
   const mappedAccountType = creativeRoleToAccountType(input.creativeRole);
 
   const batch = writeBatch(db);
@@ -759,8 +807,13 @@ export async function updateCreatorPublicProfile(
     headline: cleanHeadline,
     bio: cleanBio,
     location: cleanLocation,
+    avatarUrl: cleanAvatarUrl,
+    coverUrl: cleanCoverUrl,
+    coverTheme: cleanCoverTheme,
+    portfolioUrl: cleanPortfolioUrl,
+    specialties: cleanSpecialties,
     openToCollab: Boolean(input.openToCollab),
-    isPublic: true,
+    isPublic: input.isPublic !== false,
     updatedAt: serverTimestamp(),
   });
   batch.update(doc(db, 'users', user.uid), {

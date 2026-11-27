@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
@@ -71,6 +71,11 @@ import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { AccountModal } from './components/AccountModal';
 import { CommunityHubSection } from './components/CommunityHubSection';
 import { CreatorProfileModal } from './components/CreatorProfileModal';
+import { HeroAnimatedSection } from './components/HeroAnimatedSection';
+import { AnimatedSectionShell } from './components/AnimatedSectionShell';
+import bgHowItWorks from './assets/images/bg_how_it_works_1795796902423.jpg';
+import bgPipelineCinema from './assets/images/bg_pipeline_cinema_1795796902213.jpg';
+import bgCommunitySet from './assets/images/bg_community_set_1795796902962.jpg';
 
 function computeTrendingScore(project: PipelineProject): number {
   const views = project.views || 0;
@@ -152,6 +157,8 @@ export default function App() {
   const [isCarouselPaused, setIsCarouselPaused] = useState<boolean>(false);
   const [selectedProject, setSelectedProject] =
     useState<PipelineProject | null>(null);
+  const [myOwnCreatorProfile, setMyOwnCreatorProfile] =
+    useState<CreatorProfileRecord | null>(null);
   const [accountOpen, setAccountOpen] = useState<boolean>(false);
   const [adminOpen, setAdminOpen] = useState<boolean>(false);
 
@@ -161,7 +168,7 @@ export default function App() {
     targetUid: string | null;
     fallbackName?: string;
     connectScript?: { id: string; title: string } | null;
-    ownTab?: 'scripts' | 'connections' | 'posts' | 'edit';
+    ownTab?: 'timeline' | 'about' | 'scripts' | 'connections' | 'settings';
   }>({
     open: false,
     targetUid: null,
@@ -204,6 +211,7 @@ export default function App() {
         }
       } else {
         setUserProfile(null);
+        setMyOwnCreatorProfile(null);
         setAdminOpen(false);
         setMyPrivateSubmissions([]);
         setMyOutgoingFollows([]);
@@ -334,12 +342,25 @@ export default function App() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'collabRequests')
     );
 
+    const unsubMyCreatorProfile = onSnapshot(
+      doc(db, 'creatorProfiles', uid),
+      (snap) => {
+        if (snap.exists()) {
+          setMyOwnCreatorProfile(mapDocToCreatorProfile(snap.data()));
+        } else {
+          setMyOwnCreatorProfile(null);
+        }
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, `creatorProfiles/${uid}`)
+    );
+
     return () => {
       unsubSubs();
       unsubOutFollows();
       unsubInFollows();
       unsubInCollabs();
       unsubOutCollabs();
+      unsubMyCreatorProfile();
     };
   }, [authReady, currentUser]);
 
@@ -354,10 +375,23 @@ export default function App() {
   const activeScriptsCount = mergedProjects.length;
   const userIsAdmin = isAdminUser(currentUser);
   const memberDisplayName =
+    myOwnCreatorProfile?.displayName ||
     userProfile?.displayName ||
     currentUser?.displayName ||
     currentUser?.email?.split('@')[0] ||
     '';
+  const memberAvatarUrl = myOwnCreatorProfile?.avatarUrl || '';
+
+  const allCreatorProfilesMerged = useMemo(() => {
+    if (!myOwnCreatorProfile) return creatorProfiles;
+    const exists = creatorProfiles.some((p) => p.uid === myOwnCreatorProfile.uid);
+    if (exists) {
+      return creatorProfiles.map((p) =>
+        p.uid === myOwnCreatorProfile.uid ? myOwnCreatorProfile : p
+      );
+    }
+    return [myOwnCreatorProfile, ...creatorProfiles];
+  }, [creatorProfiles, myOwnCreatorProfile]);
 
   const pendingInquiriesCount = useMemo(() => {
     return incomingCollabs.filter((c) => c.status === 'Pending').length;
@@ -373,7 +407,7 @@ export default function App() {
       targetUid: uid,
       fallbackName,
       connectScript: connectScript || null,
-      ownTab: 'scripts',
+      ownTab: 'timeline',
     });
   };
 
@@ -387,7 +421,7 @@ export default function App() {
       targetUid: currentUser.uid,
       fallbackName: memberDisplayName,
       connectScript: null,
-      ownTab: pendingInquiriesCount > 0 ? 'connections' : 'scripts',
+      ownTab: pendingInquiriesCount > 0 ? 'connections' : 'timeline',
     });
   };
 
@@ -686,6 +720,7 @@ export default function App() {
         activePage={activePage}
         isSignedIn={Boolean(currentUser)}
         memberDisplayName={memberDisplayName}
+        memberAvatarUrl={memberAvatarUrl}
         userIsAdmin={userIsAdmin}
         activeScriptsCount={activeScriptsCount}
         pendingInquiriesCount={pendingInquiriesCount}
@@ -719,288 +754,358 @@ export default function App() {
         ) : (
           <>
             {/* HERO SECTION */}
-            <section className="relative pt-12 pb-20 md:pt-20 md:pb-28 px-4 md:px-8 max-w-7xl mx-auto text-center">
-              {/* Kicker */}
-              <p className="text-xs sm:text-sm font-semibold text-[#38bdf8] tracking-wide mb-6">
-                {UI_COPY.hero.kicker[lang]}
-              </p>
-
-              {/* Title */}
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight max-w-5xl mx-auto mb-6">
-                <span className="gradient-text">
-                  {UI_COPY.hero.titlePrimary[lang]}
-                </span>
-                <span className="block text-slate-300 text-xl sm:text-3xl lg:text-4xl font-medium mt-3">
-                  {UI_COPY.hero.titleSecondary[lang]}
-                </span>
-              </h1>
-
-              {/* Description */}
-              <p className="text-slate-400 text-base md:text-lg max-w-3xl mx-auto leading-relaxed mb-10">
-                {UI_COPY.hero.description[lang]}
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-xl mx-auto mb-14">
-                <a
-                  href="#submit"
-                  className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#4f46e5] text-white font-bold text-sm tracking-wide hover:shadow-xl hover:shadow-cyan-500/35 transition-all duration-150 hover:-translate-y-0.5 flex items-center justify-center gap-2.5 whitespace-nowrap shrink-0 min-h-[50px]"
-                >
-                  <FileOutput className="w-4 h-4 shrink-0" />
-                  <span>{UI_COPY.hero.primaryBtn[lang]}</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenCommunityPage()}
-                  className="w-full sm:w-auto px-8 py-4 rounded-xl glass-panel hover:bg-slate-800/80 text-slate-200 font-semibold text-sm tracking-wide hover:border-slate-500 transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap shrink-0 min-h-[50px] cursor-pointer"
-                >
-                  <Users className="w-4 h-4 text-[#38bdf8] shrink-0" />
-                  <span>{UI_COPY.hero.secondaryBtn[lang]}</span>
-                </button>
-              </div>
-
-          {/* Live User-Uploaded Trending & Most-Viewed Screenplay Showcase */}
-          <div
-            className="max-w-4xl mx-auto mb-14 text-left"
-            onMouseEnter={() => setIsCarouselPaused(true)}
-            onMouseLeave={() => setIsCarouselPaused(false)}
-          >
-            <div className="glass-panel rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
-              {/* Showcase Header */}
-              <div className="px-5 py-3.5 border-b border-slate-800/90 flex items-center justify-between gap-3 bg-slate-950/60">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                  <Flame className="w-4 h-4 text-[#38bdf8] shrink-0" />
-                  <span>
-                    {lang === Language.SI
-                      ? 'දැන් Trending හා වැඩිම නැරඹුම් ලැයිස්තුව'
-                      : 'Live Trending & Most Viewed Slate'}
-                  </span>
-                </div>
-
-                <span className="text-xs font-mono tabular-nums text-[#38bdf8] shrink-0">
-                  {lang === Language.SI
-                    ? `පිටපත් ${activeScriptsCount}`
-                    : `${activeScriptsCount} Live`}
-                </span>
-              </div>
-
-              {/* Showcase Body: Empty 0-State OR Side-Sliding Real Uploads */}
-              {!activeHeroProject ? (
-                <div className="p-6 sm:p-8 flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/30 text-[#38bdf8] flex items-center justify-center mb-3">
-                    <Upload className="w-5 h-5" />
-                  </div>
-                  <p className="text-base font-semibold text-white">
-                    {lang === Language.SI
-                      ? 'තවම කිසිදු තිරපිටපතක් Upload කර නොමැත'
-                      : 'No Screenplays Uploaded Yet'}
-                  </p>
-                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mt-1.5 max-w-lg">
-                    {lang === Language.SI
-                      ? 'කවුරුන් හෝ තිරපිටපතක් Upload කළ සැණින්, වැඩිම නැරඹුම් හා Trending ලැයිස්තුවේ නිර්මාණ Side-Slide ඇනිමේෂන් එකක් සහිතව මෙතැන සජීවීව දිස්වේ.'
-                      : 'As soon as a creator uploads a screenplay, the top-viewed and trending list will automatically slide through this live showcase.'}
-                  </p>
-                  <a
-                    href="#submit"
-                    className="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#38bdf8] transition-colors min-h-[40px]"
+            <HeroAnimatedSection>
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
+                {/* Left Column: Side-Aligned Editorial Copy, CTAs & Platform Strip */}
+                <div className="lg:col-span-7 text-left">
+                  {/* Kicker */}
+                  <motion.p
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: 0.04,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="text-xs sm:text-sm font-semibold text-[#38bdf8] tracking-wide mb-4"
                   >
-                    <span>
-                      {lang === Language.SI
-                        ? 'පළමු තිරපිටපත Upload කරන්න'
-                        : 'Upload First Screenplay'}
+                    {UI_COPY.hero.kicker[lang]}
+                  </motion.p>
+
+                  {/* Title */}
+                  <motion.h1
+                    initial={{ opacity: 0, x: -26 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: 0.1,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="text-3xl sm:text-5xl xl:text-[3.4rem] font-extrabold tracking-tight leading-[1.12] max-w-2xl mb-5"
+                  >
+                    <span className="gradient-text">
+                      {UI_COPY.hero.titlePrimary[lang]}
                     </span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              ) : (
-                <div className="overflow-hidden">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={activeHeroProject.id}
-                      initial={{
-                        opacity: 0,
-                        x: slideDirection >= 0 ? 44 : -44,
-                      }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{
-                        opacity: 0,
-                        x: slideDirection >= 0 ? -44 : 44,
-                      }}
-                      transition={{
-                        duration: 0.3,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                      onClick={() => handleOpenProject(activeHeroProject)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleOpenProject(activeHeroProject);
-                        }
-                      }}
-                      className="cursor-pointer group grid grid-cols-1 md:grid-cols-12 items-stretch"
+                    <span className="block text-slate-200 text-xl sm:text-2xl lg:text-[1.75rem] font-medium mt-3 leading-snug">
+                      {UI_COPY.hero.titleSecondary[lang]}
+                    </span>
+                  </motion.h1>
+
+                  {/* Description */}
+                  <motion.p
+                    initial={{ opacity: 0, x: -22 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: 0.16,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="text-slate-300/95 text-base md:text-lg max-w-xl leading-relaxed mb-8"
+                  >
+                    {UI_COPY.hero.description[lang]}
+                  </motion.p>
+
+                  {/* Action Buttons */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: 0.22,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3.5 max-w-xl mb-10"
+                  >
+                    <motion.a
+                      href="#submit"
+                      whileHover={{ y: -2, scale: 1.01 }}
+                      whileTap={{ scale: 0.985 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="w-full sm:w-auto px-7 py-4 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#4f46e5] text-white font-bold text-sm tracking-wide hover:shadow-xl hover:shadow-cyan-500/35 transition-shadow duration-150 flex items-center justify-center gap-2.5 whitespace-nowrap shrink-0 min-h-[50px]"
                     >
-                      <div className="md:col-span-5 aspect-[16/10] md:aspect-auto bg-[#060911] relative overflow-hidden border-b md:border-b-0 md:border-r border-slate-800/80">
-                        <CinemaKeyArt
-                          variant={activeHeroProject.keyArt}
-                          title={activeHeroProject.title}
-                          className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#090d16]/85 via-transparent to-transparent" />
-                        <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[#38bdf8]">
-                            {lang === Language.SI
-                              ? `දැන් Trending #${safeSlideIndex + 1}`
-                              : `Trending #${safeSlideIndex + 1}`}
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-200">
-                            <Eye className="w-3.5 h-3.5 text-[#38bdf8]" />
-                            <span>
-                              {lang === Language.SI
-                                ? `නැරඹුම් ${activeHeroProject.views ?? 0}`
-                                : `${activeHeroProject.views ?? 0} views`}
-                            </span>
-                          </span>
-                        </div>
+                      <FileOutput className="w-4 h-4 shrink-0" />
+                      <span>{UI_COPY.hero.primaryBtn[lang]}</span>
+                    </motion.a>
+
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -2, scale: 1.01 }}
+                      whileTap={{ scale: 0.985 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      onClick={() => handleOpenCommunityPage()}
+                      className="w-full sm:w-auto px-7 py-4 rounded-xl glass-panel hover:bg-slate-800/80 text-slate-200 font-semibold text-sm tracking-wide hover:border-slate-500 transition-colors duration-150 flex items-center justify-center gap-2 whitespace-nowrap shrink-0 min-h-[50px] cursor-pointer"
+                    >
+                      <Users className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                      <span>{UI_COPY.hero.secondaryBtn[lang]}</span>
+                    </motion.button>
+                  </motion.div>
+
+                  {/* Target Pitch Platforms & Distribution Models */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: 0.28,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="pt-6 border-t border-slate-800/80 max-w-xl"
+                  >
+                    <p className="text-xs tracking-wider text-slate-400 mb-4">
+                      {UI_COPY.hero.channelsLabel[lang]}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-3 text-slate-300 font-bold text-sm sm:text-base">
+                      <div className="flex items-center gap-2 hover:text-white transition-colors">
+                        <Play className="w-4 h-4 text-red-500 fill-red-500" />
+                        <span>NETFLIX</span>
                       </div>
-
-                      <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1.5">
-                            <span className="text-[#06b6d4] font-semibold">
-                              {activeHeroProject.status}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{activeHeroProject.genre}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{activeHeroProject.format}</span>
-                          </div>
-
-                          <h2 className="text-xl sm:text-2xl font-bold text-white group-hover:text-[#38bdf8] transition-colors">
-                            {activeHeroProject.title}
-                          </h2>
-
-                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-2 line-clamp-2">
-                            {activeHeroProject.logline[lang]}
-                          </p>
-                        </div>
-
-                        <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                          {activeHeroProject.authorUid ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenCreatorProfile(
-                                  activeHeroProject.authorUid!,
-                                  activeHeroProject.writer
-                                );
-                              }}
-                              className="inline-flex items-center gap-1.5 truncate font-medium text-slate-200 hover:text-[#38bdf8] transition-colors cursor-pointer"
-                            >
-                              <UserIcon className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
-                              <span className="truncate">
-                                {activeHeroProject.writer}
-                              </span>
-                            </button>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 truncate font-medium text-slate-200">
-                              <UserIcon className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
-                              <span className="truncate">
-                                {activeHeroProject.writer}
-                              </span>
-                            </span>
-                          )}
-
-                          <span className="inline-flex items-center gap-1 text-[#38bdf8] font-semibold shrink-0">
-                            <span>
-                              {lang === Language.SI
-                                ? 'විස්තර බලන්න'
-                                : 'Read Coverage'}
-                            </span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </span>
-                        </div>
+                      <div className="flex items-center gap-2 hover:text-white transition-colors">
+                        <Film className="w-4 h-4 text-cyan-400" />
+                        <span>PRIME VIDEO</span>
                       </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Carousel Controls if > 1 Uploaded Project */}
-                  {heroTrendingSlides.length > 1 && (
-                    <div className="px-5 py-3 bg-slate-950/70 border-t border-slate-800/90 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-1.5">
-                        {heroTrendingSlides.map((proj, idx) => (
-                          <button
-                            key={proj.id}
-                            type="button"
-                            onClick={() => goToSlide(idx)}
-                            aria-label={`Slide ${idx + 1}: ${proj.title}`}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                              idx === safeSlideIndex
-                                ? 'w-6 bg-[#38bdf8]'
-                                : 'w-2 bg-white/20 hover:bg-white/40'
-                            }`}
-                          />
-                        ))}
+                      <div className="flex items-center gap-2 hover:text-white transition-colors">
+                        <Tv className="w-4 h-4 text-purple-400" />
+                        <span>VIU ORIGINALS</span>
                       </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => stepSlide(-1)}
-                          aria-label="Previous trending screenplay"
-                          className="w-7 h-7 rounded-md border border-white/15 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => stepSlide(1)}
-                          aria-label="Next trending screenplay"
-                          className="w-7 h-7 rounded-md border border-white/15 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] cursor-pointer"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
+                      <div className="flex items-center gap-2 hover:text-white transition-colors">
+                        <Globe className="w-4 h-4 text-emerald-400" />
+                        <span>CO-PRODUCTIONS</span>
                       </div>
                     </div>
-                  )}
+                  </motion.div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Target Pitch Platforms & Distribution Models */}
-          <div className="pt-8 border-t border-slate-800/80 max-w-4xl mx-auto">
-            <p className="text-xs tracking-wider text-slate-400 mb-6">
-              {UI_COPY.hero.channelsLabel[lang]}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-8 text-slate-300 font-bold text-base sm:text-lg">
-              <div className="flex items-center gap-2">
-                <Play className="w-5 h-5 text-red-500 fill-red-500" />
-                <span>NETFLIX</span>
+                {/* Right Column: Kinetic Live Trending & Most-Viewed Screenplay Showcase */}
+                <motion.div
+                  initial={{ opacity: 0, x: 32, scale: 0.97 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  transition={{
+                    duration: 0.65,
+                    delay: 0.16,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  whileHover={{ y: -4 }}
+                  className="lg:col-span-5 w-full text-left"
+                  onMouseEnter={() => setIsCarouselPaused(true)}
+                  onMouseLeave={() => setIsCarouselPaused(false)}
+                >
+                  <div className="glass-panel rounded-2xl border border-white/15 overflow-hidden shadow-2xl shadow-black/60 hover:border-[#38bdf8]/40 transition-colors duration-200">
+                    {/* Showcase Header */}
+                    <div className="px-5 py-3.5 border-b border-slate-800/90 flex items-center justify-between gap-3 bg-slate-950/70">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                        <Flame className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                        <span>
+                          {lang === Language.SI
+                            ? 'දැන් Trending හා වැඩිම නැරඹුම් ලැයිස්තුව'
+                            : 'Live Trending & Most Viewed Slate'}
+                        </span>
+                      </div>
+
+                      <span className="text-xs font-mono tabular-nums text-[#38bdf8] shrink-0">
+                        {lang === Language.SI
+                          ? `පිටපත් ${activeScriptsCount}`
+                          : `${activeScriptsCount} Live`}
+                      </span>
+                    </div>
+
+                    {/* Showcase Body: Empty 0-State OR Side-Sliding Real Uploads */}
+                    {!activeHeroProject ? (
+                      <div className="p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+                        <div className="w-12 h-12 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/30 text-[#38bdf8] flex items-center justify-center mb-3">
+                          <Upload className="w-5 h-5" />
+                        </div>
+                        <p className="text-base font-semibold text-white">
+                          {lang === Language.SI
+                            ? 'තවම කිසිදු තිරපිටපතක් Upload කර නොමැත'
+                            : 'No Screenplays Uploaded Yet'}
+                        </p>
+                        <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mt-1.5 max-w-md">
+                          {lang === Language.SI
+                            ? 'කවුරුන් හෝ තිරපිටපතක් Upload කළ සැණින්, වැඩිම නැරඹුම් හා Trending ලැයිස්තුවේ නිර්මාණ Side-Slide ඇනිමේෂන් එකක් සහිතව මෙතැන සජීවීව දිස්වේ.'
+                            : 'As soon as a creator uploads a screenplay, the top-viewed and trending list will automatically slide through this live showcase.'}
+                        </p>
+                        <a
+                          href="#submit"
+                          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#38bdf8] transition-colors min-h-[40px]"
+                        >
+                          <span>
+                            {lang === Language.SI
+                              ? 'පළමු තිරපිටපත Upload කරන්න'
+                              : 'Upload First Screenplay'}
+                          </span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="overflow-hidden">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={activeHeroProject.id}
+                            initial={{
+                              opacity: 0,
+                              x: slideDirection >= 0 ? 44 : -44,
+                            }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{
+                              opacity: 0,
+                              x: slideDirection >= 0 ? -44 : 44,
+                            }}
+                            transition={{
+                              duration: 0.3,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
+                            onClick={() => handleOpenProject(activeHeroProject)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleOpenProject(activeHeroProject);
+                              }
+                            }}
+                            className="cursor-pointer group flex flex-col"
+                          >
+                            <div className="aspect-[16/9] bg-[#060911] relative overflow-hidden border-b border-slate-800/80">
+                              <CinemaKeyArt
+                                variant={activeHeroProject.keyArt}
+                                title={activeHeroProject.title}
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#090d16]/90 via-transparent to-transparent" />
+                              <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-[#38bdf8]">
+                                  {lang === Language.SI
+                                    ? `දැන් Trending #${safeSlideIndex + 1}`
+                                    : `Trending #${safeSlideIndex + 1}`}
+                                </span>
+                                <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-200">
+                                  <Eye className="w-3.5 h-3.5 text-[#38bdf8]" />
+                                  <span>
+                                    {lang === Language.SI
+                                      ? `නැරඹුම් ${activeHeroProject.views ?? 0}`
+                                      : `${activeHeroProject.views ?? 0} views`}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="p-5 sm:p-6 flex flex-col justify-between">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1.5">
+                                  <span className="text-[#06b6d4] font-semibold">
+                                    {activeHeroProject.status}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{activeHeroProject.genre}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{activeHeroProject.format}</span>
+                                </div>
+
+                                <h2 className="text-xl sm:text-2xl font-bold text-white group-hover:text-[#38bdf8] transition-colors">
+                                  {activeHeroProject.title}
+                                </h2>
+
+                                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-2 line-clamp-2">
+                                  {activeHeroProject.logline[lang]}
+                                </p>
+                              </div>
+
+                              <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                                {activeHeroProject.authorUid ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenCreatorProfile(
+                                        activeHeroProject.authorUid!,
+                                        activeHeroProject.writer
+                                      );
+                                    }}
+                                    className="inline-flex items-center gap-1.5 truncate font-medium text-slate-200 hover:text-[#38bdf8] transition-colors cursor-pointer"
+                                  >
+                                    <UserIcon className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                                    <span className="truncate">
+                                      {activeHeroProject.writer}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 truncate font-medium text-slate-200">
+                                    <UserIcon className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                                    <span className="truncate">
+                                      {activeHeroProject.writer}
+                                    </span>
+                                  </span>
+                                )}
+
+                                <span className="inline-flex items-center gap-1 text-[#38bdf8] font-semibold shrink-0">
+                                  <span>
+                                    {lang === Language.SI
+                                      ? 'විස්තර බලන්න'
+                                      : 'Read Coverage'}
+                                  </span>
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+                            </div>
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Carousel Controls if > 1 Uploaded Project */}
+                        {heroTrendingSlides.length > 1 && (
+                          <div className="px-5 py-3 bg-slate-950/70 border-t border-slate-800/90 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-1.5">
+                              {heroTrendingSlides.map((proj, idx) => (
+                                <button
+                                  key={proj.id}
+                                  type="button"
+                                  onClick={() => goToSlide(idx)}
+                                  aria-label={`Slide ${idx + 1}: ${proj.title}`}
+                                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                    idx === safeSlideIndex
+                                      ? 'w-6 bg-[#38bdf8]'
+                                      : 'w-2 bg-white/20 hover:bg-white/40'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => stepSlide(-1)}
+                                aria-label="Previous trending screenplay"
+                                className="w-7 h-7 rounded-md border border-white/15 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => stepSlide(1)}
+                                aria-label="Next trending screenplay"
+                                className="w-7 h-7 rounded-md border border-white/15 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
               </div>
-              <div className="flex items-center gap-2">
-                <Film className="w-5 h-5 text-cyan-400" />
-                <span>PRIME VIDEO</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Tv className="w-5 h-5 text-purple-400" />
-                <span>VIU ORIGINALS</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Globe className="w-5 h-5 text-emerald-400" />
-                <span>CO-PRODUCTIONS</span>
-              </div>
-            </div>
-          </div>
-        </section>
+            </HeroAnimatedSection>
 
         {/* HOW IT WORKS SECTION */}
-        <section
+        <AnimatedSectionShell
           id="how-it-works"
-          className="py-20 px-4 md:px-8 max-w-7xl mx-auto border-t border-slate-800/80"
+          imageSrc={bgHowItWorks}
+          sectionClassName="py-20 px-4 md:px-8 border-t border-slate-800/80"
+          innerClassName="max-w-7xl mx-auto"
+          rotateRange={[-3.5, 4.5]}
+          yRange={[-52, 58]}
+          peakOpacity={0.22}
+          accentPosition="left"
         >
           <div className="text-center mb-16">
             <p className="text-xs font-bold text-[#38bdf8] tracking-wide mb-2">
@@ -1043,12 +1148,18 @@ export default function App() {
               );
             })}
           </div>
-        </section>
+        </AnimatedSectionShell>
 
         {/* PROJECT PIPELINE / CURATED SHOWCASE */}
-        <section
+        <AnimatedSectionShell
           id="pipeline"
-          className="py-20 px-4 md:px-8 max-w-7xl mx-auto border-t border-slate-800/80"
+          imageSrc={bgPipelineCinema}
+          sectionClassName="py-20 px-4 md:px-8 border-t border-slate-800/80"
+          innerClassName="max-w-7xl mx-auto"
+          rotateRange={[4.2, -3.8]}
+          yRange={[-64, 68]}
+          peakOpacity={0.21}
+          accentPosition="right"
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
             <div>
@@ -1305,10 +1416,18 @@ export default function App() {
               })}
             </div>
           )}
-        </section>
+        </AnimatedSectionShell>
 
             {/* DEDICATED COMMUNITY & STORY POLISH HUB GATEWAY BANNER */}
-            <section className="py-12 px-4 md:px-8 max-w-7xl mx-auto">
+            <AnimatedSectionShell
+              imageSrc={bgCommunitySet}
+              sectionClassName="py-14 px-4 md:px-8 border-t border-slate-800/60"
+              innerClassName="max-w-7xl mx-auto"
+              rotateRange={[-4.5, 3.8]}
+              yRange={[-46, 52]}
+              peakOpacity={0.24}
+              accentPosition="center"
+            >
               <div className="glass-panel rounded-3xl p-8 md:p-10 border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                 <div className="max-w-2xl space-y-2.5">
                   <p className="text-xs font-bold text-[#38bdf8] tracking-wide">
@@ -1355,7 +1474,7 @@ export default function App() {
                   </button>
                 </div>
               </div>
-            </section>
+            </AnimatedSectionShell>
 
             {/* INTERACTIVE PITCH DECK BUILDER */}
             <PitchStudio
@@ -1464,7 +1583,7 @@ export default function App() {
         lang={lang}
         currentUser={currentUser}
         userProfile={userProfile}
-        allCreatorProfiles={creatorProfiles}
+        allCreatorProfiles={allCreatorProfilesMerged}
         allPublicScripts={mergedProjects}
         myPrivateSubmissions={myPrivateSubmissions}
         communityPosts={communityPosts}
